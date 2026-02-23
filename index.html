@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breathe</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, system-ui, sans-serif;
+    background: #1a1a2e;
+    color: #e0e0e0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100dvh;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .circle-wrap {
+    position: relative;
+    width: 240px;
+    height: 240px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .circle {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(78, 204, 163, 0.35), rgba(78, 204, 163, 0.05));
+    border: 2px solid rgba(78, 204, 163, 0.4);
+    width: 80px;
+    height: 80px;
+    transition: none;
+  }
+
+  .circle.animate {
+    transition: width 5.5s ease-in-out, height 5.5s ease-in-out, border-color 5.5s ease-in-out, background 5.5s ease-in-out;
+  }
+
+  .circle.inhale {
+    width: 240px;
+    height: 240px;
+    border-color: rgba(78, 204, 163, 0.6);
+    background: radial-gradient(circle, rgba(78, 204, 163, 0.4), rgba(78, 204, 163, 0.08));
+  }
+
+  .circle.exhale {
+    width: 80px;
+    height: 80px;
+    border-color: rgba(78, 204, 163, 0.25);
+    background: radial-gradient(circle, rgba(78, 204, 163, 0.2), rgba(78, 204, 163, 0.02));
+  }
+
+  .label {
+    position: relative;
+    z-index: 1;
+    font-size: 1.4em;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: #4ecca3;
+  }
+
+  .timer {
+    margin-top: 32px;
+    font-size: 2.4em;
+    font-weight: 300;
+    font-variant-numeric: tabular-nums;
+    color: #8888cc;
+  }
+
+  .start-btn {
+    margin-top: 28px;
+    padding: 12px 36px;
+    font-size: 1em;
+    font-weight: 600;
+    border: 1px solid #4ecca3;
+    border-radius: 24px;
+    background: transparent;
+    color: #4ecca3;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+  }
+  .start-btn:hover { background: rgba(78, 204, 163, 0.1); }
+  .start-btn.hidden { display: none; }
+
+  .cycle-count {
+    margin-top: 16px;
+    font-size: 0.85em;
+    color: #555;
+  }
+
+  .session-timer {
+    margin-top: 8px;
+    font-size: 0.8em;
+    font-variant-numeric: tabular-nums;
+    color: #555;
+    height: 1.2em;
+  }
+</style>
+</head>
+<body>
+
+<div class="circle-wrap">
+  <div class="circle" id="circle"></div>
+  <div class="label" id="label">Ready</div>
+</div>
+<div class="timer" id="timer">5.5</div>
+<button class="start-btn" id="startBtn" onclick="toggle()">Start</button>
+<div class="cycle-count" id="cycles"></div>
+<div class="session-timer" id="session"></div>
+
+<script>
+  const DURATION = 5.5;
+  const circle = document.getElementById('circle');
+  const label = document.getElementById('label');
+  const timer = document.getElementById('timer');
+  const startBtn = document.getElementById('startBtn');
+  const cyclesEl = document.getElementById('cycles');
+  const sessionEl = document.getElementById('session');
+
+  let running = false;
+  let raf = null;
+  let phaseStart = 0;
+  let inhaling = true;
+  let cycles = 0;
+  let sessionStart = 0;
+
+  function toggle() {
+    if (running) {
+      running = false;
+      cancelAnimationFrame(raf);
+      circle.className = 'circle';
+      label.textContent = 'Ready';
+      timer.textContent = '5.5';
+      startBtn.textContent = 'Start';
+      cyclesEl.textContent = '';
+      sessionEl.textContent = '';
+      cycles = 0;
+      return;
+    }
+
+    running = true;
+    inhaling = true;
+    cycles = 0;
+    sessionStart = performance.now();
+    startBtn.textContent = 'Stop';
+    startPhase();
+  }
+
+  function startPhase() {
+    if (!running) return;
+
+    phaseStart = performance.now();
+    circle.className = 'circle animate ' + (inhaling ? 'inhale' : 'exhale');
+    label.textContent = inhaling ? 'Breathe in' : 'Breathe out';
+    tick();
+  }
+
+  function tick() {
+    if (!running) return;
+
+    const elapsed = (performance.now() - phaseStart) / 1000;
+    const remaining = Math.max(0, DURATION - elapsed);
+
+    timer.textContent = remaining.toFixed(1);
+
+    const sess = Math.floor((performance.now() - sessionStart) / 1000);
+    const m = Math.floor(sess / 60);
+    const s = sess % 60;
+    sessionEl.textContent = m + ':' + String(s).padStart(2, '0');
+
+    if (remaining <= 0) {
+      if (!inhaling) {
+        cycles++;
+        cyclesEl.textContent = cycles + (cycles === 1 ? ' cycle' : ' cycles');
+      }
+      inhaling = !inhaling;
+      startPhase();
+      return;
+    }
+
+    raf = requestAnimationFrame(tick);
+  }
+</script>
+
+</body>
+</html>
